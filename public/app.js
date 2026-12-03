@@ -1099,7 +1099,7 @@ async function mostrarClientes() {
       }
 
       tabla.innerHTML = `
-        <table style="width:100%;border-collapse:collapse">
+        <table class="mobile-cards-table" style="width:100%;border-collapse:collapse">
           <thead>
             <tr style="text-align:left;border-bottom:1px solid #e2e8f0">
               <th style="padding:12px">Nombre</th>
@@ -1113,12 +1113,12 @@ async function mostrarClientes() {
           <tbody>
             ${lista.map(c => `
               <tr style="border-bottom:1px solid #e2e8f0">
-                <td style="padding:12px">${escaparHTML(c[2])}</td>
-                <td style="padding:12px">${escaparHTML(c[3])}</td>
-                <td style="padding:12px">${escaparHTML(c[1])}</td>
-                <td style="padding:12px">${escaparHTML(c[4])}</td>
-                <td style="padding:12px">${escaparHTML(c[7] || '')}</td>
-                <td style="padding:12px;white-space:nowrap">
+                <td data-label="Nombre" style="padding:12px">${escaparHTML(c[2])}</td>
+                <td data-label="DNI" style="padding:12px">${escaparHTML(c[3])}</td>
+                <td data-label="SIS" style="padding:12px">${escaparHTML(c[1])}</td>
+                <td data-label="Celular" style="padding:12px">${escaparHTML(c[4])}</td>
+                <td data-label="Correo" style="padding:12px">${escaparHTML(c[7] || '')}</td>
+                <td data-label="Acciones" style="padding:12px;white-space:nowrap">
                   <button class="btn-ficha" data-id="${escaparHTML(c[0])}">Ficha</button>
                   <button class="btn-editar" data-id="${escaparHTML(c[0])}">Editar</button>
                   <button class="btn-eliminar" data-id="${escaparHTML(c[0])}"
@@ -1187,12 +1187,12 @@ async function mostrarInformeContactos() {
         </div>
         <p>Duplicados: ${duplicadosCel} celulares · ${duplicadosEmail} correos.</p>
         <h3>Contactos incompletos</h3>
-        <table style="width:100%;border-collapse:collapse">
+        <table class="mobile-cards-table" style="width:100%;border-collapse:collapse">
           <thead><tr style="text-align:left;border-bottom:1px solid #e2e8f0">
             <th style="padding:10px">Socio SIS</th><th style="padding:10px">Cliente</th><th style="padding:10px">Celular</th><th style="padding:10px">Correo</th>
           </tr></thead>
           <tbody>${[...new Map([...(informe.sinCelular || []), ...(informe.sinCorreo || []), ...(informe.correosInvalidos || [])].map(c => [c.id, c])).values()]
-            .map(c => `<tr style="border-bottom:1px solid #e2e8f0"><td style="padding:10px">${escaparHTML(c.socio)}</td><td style="padding:10px">${escaparHTML(c.nombre)}</td><td style="padding:10px">${escaparHTML(c.celular || '—')}</td><td style="padding:10px">${escaparHTML(c.correo || '—')}</td></tr>`).join('')}</tbody>
+            .map(c => `<tr style="border-bottom:1px solid #e2e8f0"><td data-label="Socio" style="padding:10px">${escaparHTML(c.socio)}</td><td data-label="Cliente" style="padding:10px">${escaparHTML(c.nombre)}</td><td data-label="Celular" style="padding:10px">${escaparHTML(c.celular || '—')}</td><td data-label="Correo" style="padding:10px">${escaparHTML(c.correo || '—')}</td></tr>`).join('')}</tbody>
         </table>
       </div>`;
     document.getElementById('volverInformeClientes').onclick = mostrarClientes;
@@ -1549,7 +1549,7 @@ async function mostrarPolizas() {
       }
 
       tabla.innerHTML = `
-        <table style="width:100%;border-collapse:collapse">
+        <table class="mobile-cards-table" style="width:100%;border-collapse:collapse">
           <thead>
             <tr style="text-align:left;border-bottom:1px solid #e2e8f0">
               <th style="padding:10px">Cliente</th>
@@ -1565,16 +1565,16 @@ async function mostrarPolizas() {
           <tbody>
             ${lista.map(p => `
               <tr style="border-bottom:1px solid #e2e8f0">
-                <td style="padding:10px">
+                <td data-label="Cliente" style="padding:10px">
                   ${escaparHTML(mapaClientes[p[1]] || p[1])}
                 </td>
-                <td style="padding:10px">${escaparHTML(p[2])}</td>
-                <td style="padding:10px">${escaparHTML(p[3])}</td>
-                <td style="padding:10px">${escaparHTML(p[4])}</td>
-                <td style="padding:10px">${escaparHTML(p[5])}</td>
-                <td style="padding:10px">${escaparHTML(p[7])}</td>
+                <td data-label="Póliza" style="padding:10px">${escaparHTML(p[2])}</td>
+                <td data-label="Aseguradora" style="padding:10px">${escaparHTML(p[3])}</td>
+                <td data-label="Tipo" style="padding:10px">${escaparHTML(p[4])}</td>
+                <td data-label="Estado" style="padding:10px">${escaparHTML(p[5])}</td>
+                <td data-label="Vencimiento" style="padding:10px">${escaparHTML(p[7])}</td>
 
-                <td style="padding:10px;white-space:nowrap">
+                <td data-label="Acciones" style="padding:10px;white-space:nowrap">
                   <button class="btn-editar-poliza"
                     data-id="${escaparHTML(p[0])}">
                     Editar
@@ -2775,6 +2775,14 @@ function configurarBusquedaGlobal() {
 }
 
 // INICIO
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/service-worker.js').catch(error => {
+      console.warn('No se pudo activar el modo instalable:', error);
+    });
+  });
+}
 
 configurarMenu();
 configurarBusquedaGlobal();
