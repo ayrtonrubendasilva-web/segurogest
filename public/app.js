@@ -13,8 +13,13 @@ function apiUrl(ruta) {
 }
 
 function apiFetch(ruta, opciones = {}) {
+  const token = localStorage.getItem('segurogest_session_token');
+  const headers = new Headers(opciones.headers || {});
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+
   return fetch(apiUrl(ruta), {
     ...opciones,
+    headers,
     credentials: 'include'
   });
 }
@@ -49,6 +54,9 @@ function mostrarLogin() {
       });
       const resultado = await respuesta.json();
       if (!respuesta.ok || !resultado.ok) throw new Error(resultado.error || 'No se pudo ingresar');
+      if (resultado.token) {
+        localStorage.setItem('segurogest_session_token', resultado.token);
+      }
       login.remove();
       invalidarDatos();
       cargarDashboard();
@@ -73,6 +81,7 @@ function apiGet(ruta, forzar = false) {
       const datos = await respuesta.json().catch(() => ({}));
 
       if (respuesta.status === 401) {
+        localStorage.removeItem('segurogest_session_token');
         mostrarLogin();
       }
 

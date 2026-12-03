@@ -57,6 +57,16 @@ function leerCookie(req, nombre) {
   return cookie ? decodeURIComponent(cookie.slice(nombre.length + 1)) : "";
 }
 
+function leerTokenSesion(req) {
+  const cookie = leerCookie(req, "segurogest_session");
+  if (cookie) return cookie;
+
+  const autorizacion = String(req.headers.authorization || "");
+  return autorizacion.startsWith("Bearer ")
+    ? autorizacion.slice(7).trim()
+    : "";
+}
+
 function requiereAutenticacion(req, res, next) {
   const rutasPublicas = [
     "/",
@@ -73,7 +83,7 @@ function requiereAutenticacion(req, res, next) {
     return next();
   }
 
-  const token = leerCookie(req, "segurogest_session");
+  const token = leerTokenSesion(req);
   const vencimiento = sesiones.get(token);
 
   if (!APP_PASSWORD || !token || !vencimiento || vencimiento < Date.now()) {
@@ -339,7 +349,11 @@ app.get("/health", (req, res) => {
 });
 
 app.get("/auth/status", (req, res) => {
-  res.json({ ok: true, autenticado: Boolean(leerCookie(req, "segurogest_session")) });
+  const token = leerTokenSesion(req);
+  res.json({
+    ok: true,
+    autenticado: Boolean(token && sesiones.has(token))
+  });
 });
 
 app.post("/auth/login", (req, res) => {
@@ -370,11 +384,13 @@ app.post("/auth/login", (req, res) => {
     `segurogest_session=${token}; HttpOnly; SameSite=${process.env.NODE_ENV === "production" ? "None" : "Lax"}; Path=/; Max-Age=28800${process.env.NODE_ENV === "production" ? "; Secure" : ""}`
   );
 
-  res.json({ ok: true });
+  // La cookie HttpOnly sigue siendo la opción principal. El token permite
+  // continuar cuando el navegador bloquea cookies entre dominios.
+  res.json({ ok: true, token });
 });
 
 app.post("/auth/logout", (req, res) => {
-  const token = leerCookie(req, "segurogest_session");
+  const token = leerTokenSesion(req);
   if (token) sesiones.delete(token);
   res.setHeader(
     "Set-Cookie",
