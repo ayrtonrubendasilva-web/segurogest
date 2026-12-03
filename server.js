@@ -105,7 +105,15 @@ app.use(requiereAutenticacion);
 
 function cargarCredencialesGoogle() {
   if (process.env.GOOGLE_SERVICE_ACCOUNT_JSON) {
-    return JSON.parse(process.env.GOOGLE_SERVICE_ACCOUNT_JSON);
+    try {
+      return JSON.parse(process.env.GOOGLE_SERVICE_ACCOUNT_JSON);
+    } catch (error) {
+      console.error(
+        "GOOGLE_SERVICE_ACCOUNT_JSON no contiene un JSON válido:",
+        error.message
+      );
+      return undefined;
+    }
   }
 
   if (!process.env.GOOGLE_APPLICATION_CREDENTIALS) return undefined;
@@ -115,7 +123,12 @@ function cargarCredencialesGoogle() {
     process.env.GOOGLE_APPLICATION_CREDENTIALS
   );
 
-  return JSON.parse(fs.readFileSync(ruta, "utf8"));
+  try {
+    return JSON.parse(fs.readFileSync(ruta, "utf8"));
+  } catch (error) {
+    console.error("No se pudo leer la credencial de Google:", error.message);
+    return undefined;
+  }
 }
 
 const credencialesGoogle = cargarCredencialesGoogle();
