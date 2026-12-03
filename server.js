@@ -233,6 +233,59 @@ function respaldarCartera(datos) {
   return path.relative(__dirname, ruta);
 }
 
+async function limpiarDuplicadosPolizas(sheets) {
+  const filas = await leerRango("POLIZAS!A:M", { forzar: true });
+  const grupos = new Map();
+
+  filas.slice(1).forEach((fila, indice) => {
+    const numero = String(fila[2] || "").trim().toLowerCase();
+    if (!numero) return;
+    if (!grupos.has(numero)) grupos.set(numero, []);
+    grupos.get(numero).push({ fila, indice: indice + 1 });
+  });
+
+  const duplicados = [...grupos.values()]
+    .filter(grupo => grupo.length > 1)
+    .flatMap(grupo => {
+      const primera = JSON.stringify(grupo[0].fila);
+      return grupo.every(item => JSON.stringify(item.fila) === primera)
+        ? grupo.slice(1)
+        : [];
+    });
+
+  if (!duplicados.length) return 0;
+
+  const hoja = await sheets.spreadsheets.get({
+    spreadsheetId: process.env.SPREADSHEET_ID,
+    fields: "sheets(properties(sheetId,title))"
+  });
+  const polizas = hoja.data.sheets.find(
+    item => item.properties.title === "POLIZAS"
+  );
+  if (!polizas) return 0;
+
+  await sheets.spreadsheets.batchUpdate({
+    spreadsheetId: process.env.SPREADSHEET_ID,
+    requestBody: {
+      requests: duplicados
+        .sort((a, b) => b.indice - a.indice)
+        .map(item => ({
+          deleteDimension: {
+            range: {
+              sheetId: polizas.properties.sheetId,
+              dimension: "ROWS",
+              startIndex: item.indice,
+              endIndex: item.indice + 1
+            }
+          }
+        }))
+    }
+  });
+
+  invalidarCache("POLIZAS");
+  return duplicados.length;
+}
+
 // Acepta fechas ISO (2026-12-20) o del portal SIS (20/12/2026).
 function normalizarFecha(valor) {
   const texto = String(valor ?? "").trim();
@@ -803,6 +856,7 @@ app.post("/importar-cartera", async (req, res) => {
     let respaldo = "";
     let clientes = [];
     let polizasActuales = [];
+    let duplicadosEliminados = 0;
 
     if (reemplazar) {
       const [clientesBackup, polizasBackup, seguimientosBackup, alertasBackup] =
@@ -828,6 +882,10 @@ app.post("/importar-cartera", async (req, res) => {
         leerRango("CLIENTES!A:H"),
         leerRango("POLIZAS!A:M")
       ]);
+      duplicadosEliminados = await limpiarDuplicadosPolizas(sheets);
+      if (duplicadosEliminados > 0) {
+        polizasActuales = await leerRango("POLIZAS!A:M", { forzar: true });
+      }
     }
 
     const normalizar = valor =>
@@ -1121,6 +1179,7 @@ app.post("/importar-cartera", async (req, res) => {
       polizasActualizadas,
       polizasCanceladas,
       polizasDuplicadas,
+      duplicadosEliminados,
       filasSinDatos,
       filasOmitidas
     });
