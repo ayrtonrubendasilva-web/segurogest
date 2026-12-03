@@ -433,6 +433,27 @@ async function cargarDashboard() {
 }
 
 function configurarMenu() {
+  const toggle = document.getElementById('mobileMenuToggle');
+  const backdrop = document.getElementById('sidebarBackdrop');
+
+  function cerrarMenuMovil() {
+    document.body.classList.remove('menu-abierto');
+    if (toggle) {
+      toggle.setAttribute('aria-expanded', 'false');
+      toggle.textContent = '☰';
+    }
+  }
+
+  if (toggle) {
+    toggle.addEventListener('click', () => {
+      const abierto = document.body.classList.toggle('menu-abierto');
+      toggle.setAttribute('aria-expanded', String(abierto));
+      toggle.textContent = abierto ? '×' : '☰';
+    });
+  }
+
+  if (backdrop) backdrop.addEventListener('click', cerrarMenuMovil);
+
   document.querySelectorAll('.menu-item').forEach(item =>
     item.addEventListener('click', () => {
       document.querySelectorAll('.menu-item').forEach(i => i.classList.remove('active'));
@@ -460,6 +481,10 @@ function configurarMenu() {
         else if (seccion === 'importar') mostrarImportarCartera();
         else if (seccion === 'configuracion') mostrarConfiguracion();
         else mostrarPlaceholder(seccion);
+      }
+
+      if (window.matchMedia('(max-width: 750px)').matches) {
+        cerrarMenuMovil();
       }
     })
   );
