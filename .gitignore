@@ -1,0 +1,6 @@
+.env
+clave.json
+node_modules/
+backups/
+segurogest-*.json
+*.jsas

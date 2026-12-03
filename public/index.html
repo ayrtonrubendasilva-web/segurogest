@@ -1,0 +1,118 @@
+
+    <!DOCTYPE html>
+    <html lang="es">
+    <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SEGUROGEST</title>
+        <link rel="stylesheet" href="style.css">
+    </head>
+    <body>
+
+    <div class="layout">
+
+        <aside class="sidebar">
+        <div class="logo">SEGURO<span>GEST</span></div>
+        <div class="subtitle">Gestión de seguros</div>
+
+        <div class="menu-title">Principal</div>
+
+            <div class="menu-item active" data-section="dashboard">▦ Dashboard</div>
+            <div class="menu-item" data-section="clientes">♙ Clientes</div>
+            <div class="menu-item" data-section="polizas">▤ Pólizas</div>
+            <div class="menu-item" data-section="vencimientos">◷ Vencimientos</div>
+
+            <div class="menu-title">Seguimiento</div>
+
+            <div class="menu-item" data-section="seguimientos">☏ Seguimientos</div>
+            <div class="menu-item" data-section="renovaciones">↻ Renovaciones</div>
+            <div class="menu-item" data-section="alertas">⚑ Alertas</div>
+
+            <div class="menu-title">Herramientas</div>
+
+            <div class="menu-item" data-section="importar">⇧ Importar cartera</div>
+            <div class="menu-item" data-section="configuracion">⚙ Configuración</div>
+        </aside>
+
+        <main class="main">
+
+            <div id="secciones"></div>
+
+                <div id="dashboard-content">
+
+                <header class="topbar">
+                    <div class="welcome">
+                    <h1>Dashboard</h1>
+                    <p>Resumen general de tu cartera de seguros.</p>
+                    </div>
+
+                    <input class="search" id="busquedaGlobal" type="text" placeholder="Buscar cliente, DNI o póliza y presionar Enter...">
+                </header>
+
+                <div id="avisoImportacionSIS" class="import-alert">
+                    <div class="import-alert-icon">📥</div>
+                    <div class="import-alert-body">
+                    <div class="import-alert-title">Importación mensual del portal SIS</div>
+                    <div class="import-alert-text" id="textoImportacionSIS">Calculando...</div>
+                    </div>
+                    <div class="import-alert-days">
+                    <span id="diasImportacionSIS">--</span>
+                    <small>días</small>
+                    </div>
+                </div>
+
+                <section class="stats">
+                    <div class="card">
+                    <div class="card-label">Clientes</div>
+                    <div class="card-number">0</div>
+                    <div class="card-description">Clientes registrados</div>
+                    </div>
+
+                    <div class="card">
+                    <div class="card-label">Pólizas activas</div>
+                    <div class="card-number">0</div>
+                    <div class="card-description">En cartera actualmente</div>
+                    </div>
+
+                    <div class="card">
+                    <div class="card-label">Próximos vencimientos</div>
+                    <div class="card-number">0</div>
+                    <div class="card-description">Dentro de los próximos 10 días</div>
+                    </div>
+
+                    <div class="card">
+                    <div class="card-label">Pendientes de contacto</div>
+                    <div class="card-number">0</div>
+                    <div class="card-description">Requieren seguimiento</div>
+                    </div>
+
+                </section>
+
+                <section class="content-card" id="dashboard-vencimientos">
+
+                    <div class="section-header">
+                    <div>
+                        <h2>Próximos vencimientos</h2>
+                        <p>Control de las pólizas que requieren atención.</p>
+                    </div>
+                    </div>
+
+                    <div class="empty" id="dashboard-vencimientos-contenido">
+                    <div class="empty-icon">◷</div>
+                    <h3>No hay datos cargados</h3>
+                    <p>Cuando conectemos la cartera, aparecerán aquí los vencimientos.</p>
+                    </div>
+
+                </section>
+
+            </div>
+
+        </main>
+
+
+        <script src="config.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+        <script src="app.js"></script>
+
+    </body>
+    </html>
