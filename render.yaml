@@ -30,7 +30,8 @@ services:
       - key: WHATSAPP_TOKEN
         sync: false
 
-  - type: static
+  - type: web
     name: segurogest-web
+    runtime: static
     buildCommand: echo "Frontend estático listo"
     staticPublishPath: ./public
