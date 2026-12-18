@@ -1,4 +1,4 @@
-const CACHE_NAME = "segurogest-static-v1";
+const CACHE_NAME = "segurogest-static-v2";
 const STATIC_ASSETS = [
   "/",
   "/index.html",
@@ -9,6 +9,7 @@ const STATIC_ASSETS = [
   "/icon-192.svg",
   "/icon-512.svg"
 ];
+const STATIC_ASSET_PATHS = new Set(STATIC_ASSETS);
 
 self.addEventListener("install", event => {
   event.waitUntil(
@@ -32,15 +33,21 @@ self.addEventListener("activate", event => {
 
 self.addEventListener("fetch", event => {
   const request = event.request;
-  if (request.method !== "GET" || new URL(request.url).origin !== self.location.origin) {
-    return;
-  }
+  if (request.method !== "GET") return;
+
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+  // Solo se cachean los archivos estáticos de la app. Las rutas de la API
+  // (login, resumen, clientes, etc.) siempre van directo al servidor.
+  if (!STATIC_ASSET_PATHS.has(url.pathname)) return;
 
   event.respondWith(
     fetch(request)
       .then(response => {
-        const copia = response.clone();
-        caches.open(CACHE_NAME).then(cache => cache.put(request, copia));
+        if (response.ok) {
+          const copia = response.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put(request, copia));
+        }
         return response;
       })
       .catch(() => caches.match(request))

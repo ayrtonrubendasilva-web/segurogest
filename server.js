@@ -26,25 +26,36 @@ function pruebasHabilitadas(req, res, next) {
 }
 
 const PORT = Number(process.env.PORT) || 3000;
-const HOST = process.env.HOST || (process.env.RENDER ? "0.0.0.0" : "127.0.0.1");
+const HOST = process.env.HOST || "0.0.0.0";
 const SPREADSHEET_ID = process.env.SPREADSHEET_ID;
 const FRONTEND_URL = String(process.env.FRONTEND_URL || "").replace(/\/$/, "");
 const APP_PASSWORD = String(process.env.APP_PASSWORD || "");
 const sesiones = new Map();
 
+function esMismoOrigen(req, origen) {
+  try {
+    return new URL(origen).host === req.headers.host;
+  } catch (error) {
+    return false;
+  }
+}
+
 app.use((req, res, next) => {
   const origen = req.headers.origin;
+  const mismoOrigen = origen ? esMismoOrigen(req, origen) : false;
+  const origenPermitido =
+    !origen || mismoOrigen || !FRONTEND_URL || origen === FRONTEND_URL;
 
-  if (origen && FRONTEND_URL && origen !== FRONTEND_URL) {
+  if (origen && !origenPermitido) {
     return res.status(403).json({ ok: false, error: "Origen no autorizado" });
   }
 
-  if (origen && (!FRONTEND_URL || origen === FRONTEND_URL)) {
+  if (origen) {
     res.setHeader("Access-Control-Allow-Origin", origen);
     res.setHeader("Vary", "Origin");
     res.setHeader("Access-Control-Allow-Credentials", "true");
     res.setHeader("Access-Control-Allow-Methods", "GET,POST,PUT,DELETE,OPTIONS");
-     res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
   }
 
   if (req.method === "OPTIONS") return res.sendStatus(204);
@@ -70,13 +81,18 @@ function leerTokenSesion(req) {
 function requiereAutenticacion(req, res, next) {
   const rutasPublicas = [
     "/",
+    "/index.html",
     "/health",
     "/auth/login",
     "/auth/status",
     "/auth/logout",
     "/app.js",
     "/style.css",
-    "/config.js"
+    "/config.js",
+    "/manifest.webmanifest",
+    "/service-worker.js",
+    "/icon-192.svg",
+    "/icon-512.svg"
   ];
 
   if (rutasPublicas.includes(req.path) || req.method === "OPTIONS") {
@@ -361,6 +377,23 @@ app.get("/health", (req, res) => {
   res.json({ ok: true, uptime: process.uptime() });
 });
 
+function esConexionHttps(req) {
+  return (
+    req.secure ||
+    String(req.headers["x-forwarded-proto"] || "")
+      .split(",")[0]
+      .trim()
+      .toLowerCase() === "https"
+  );
+}
+
+function cookieSesion(req, token, maxAge) {
+  const https = esConexionHttps(req);
+  return `segurogest_session=${token}; HttpOnly; SameSite=${
+    https ? "None" : "Lax"
+  }; Path=/; Max-Age=${maxAge}${https ? "; Secure" : ""}`;
+}
+
 app.get("/auth/status", (req, res) => {
   const token = leerTokenSesion(req);
   res.json({
@@ -392,10 +425,7 @@ app.post("/auth/login", (req, res) => {
   const token = crypto.randomBytes(32).toString("hex");
   sesiones.set(token, Date.now() + 8 * 60 * 60 * 1000);
 
-  res.setHeader(
-    "Set-Cookie",
-    `segurogest_session=${token}; HttpOnly; SameSite=${process.env.NODE_ENV === "production" ? "None" : "Lax"}; Path=/; Max-Age=28800${process.env.NODE_ENV === "production" ? "; Secure" : ""}`
-  );
+  res.setHeader("Set-Cookie", cookieSesion(req, token, 28800));
 
   // La cookie HttpOnly sigue siendo la opción principal. El token permite
   // continuar cuando el navegador bloquea cookies entre dominios.
@@ -405,10 +435,7 @@ app.post("/auth/login", (req, res) => {
 app.post("/auth/logout", (req, res) => {
   const token = leerTokenSesion(req);
   if (token) sesiones.delete(token);
-  res.setHeader(
-    "Set-Cookie",
-    "segurogest_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0"
-  );
+  res.setHeader("Set-Cookie", cookieSesion(req, "", 0));
   res.json({ ok: true });
 });
 
